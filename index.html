@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>豚宝宝个人财务管家</title>
+    <script>
+        (function () {
+            try {
+                if (localStorage.getItem('dolphin_finance_theme') === 'dark') {
+                    var root = document.documentElement;
+                    root.classList.add('dark');
+                    root.classList.remove('light');
+                    root.style.backgroundColor = '#061326';
+                    root.style.colorScheme = 'dark';
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="icon" type="image/svg+xml" href="images/dolphin-day.svg">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="js/tailwind-config.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=75">
+</head>
+<body class="text-slate-700 dark:text-sky-100 min-h-screen flex flex-col antialiased selection:bg-sky-300 selection:text-sky-950 relative">
+
+    <div id="bubbleField" aria-hidden="true" class="fixed inset-0 overflow-hidden pointer-events-none z-0"></div>
+
+    <!-- 顶部波浪装饰 -->
+    <div class="w-full overflow-hidden leading-none pointer-events-none select-none opacity-80 dark:opacity-30">
+        <img src="images/wave-light.svg" alt="" class="w-[110%] max-w-none -ml-[5%] h-8 sm:h-11 animate-wave block dark:hidden">
+        <img src="images/wave-dark.svg" alt="" class="w-[110%] max-w-none -ml-[5%] h-8 sm:h-11 animate-wave hidden dark:block">
+    </div>
+
+    <!-- 登录 / 首次部署初始化界面 -->
+    <section id="authScreen" class="hidden relative z-20 flex-1 flex items-center justify-center px-4 py-10">
+        <div class="w-full max-w-md candy-card rounded-[30px] p-7 sm:p-9 space-y-6">
+            <div class="text-center space-y-3">
+                <div class="w-20 h-20 mx-auto animate-dudu-float">
+                    <img src="images/dolphin-day.svg" alt="豚宝宝" class="w-full h-full drop-shadow-md block dark:hidden" draggable="false">
+                    <img src="images/dolphin-night.svg" alt="豚宝宝" class="w-full h-full drop-shadow-md hidden dark:block" draggable="false">
+                </div>
+                <h1 id="authTitle" class="text-2xl font-bold text-sky-900 dark:text-sky-100">豚宝宝个人财务管家</h1>
+                <p id="authSubtitle" class="text-sm text-slate-500 dark:text-sky-300/80">请登录以管理您的个人账本</p>
+            </div>
+
+            <form id="authForm" class="space-y-4" novalidate autocomplete="off">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 dark:text-sky-300 mb-1.5">管理员账号</label>
+                    <input type="text" id="authUsername" name="df_login_user" autocomplete="off" placeholder="请输入账号"
+                        class="auth-plain-font w-full px-4 py-3 rounded-2xl bg-sky-50/70 dark:bg-slate-800/80 border-2 border-sky-100 dark:border-sky-800/80 focus:border-ocean-400 focus:outline-none text-sm font-normal transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 dark:text-sky-300 mb-1.5">登录密码</label>
+                    <input type="password" id="authPassword" name="df_login_pass" autocomplete="new-password" placeholder="请输入密码"
+                        class="auth-plain-font w-full px-4 py-3 rounded-2xl bg-sky-50/70 dark:bg-slate-800/80 border-2 border-sky-100 dark:border-sky-800/80 focus:border-ocean-400 focus:outline-none text-sm font-normal transition">
+                </div>
+                <div id="authConfirmWrap" class="hidden">
+                    <label class="block text-xs font-bold text-slate-500 dark:text-sky-300 mb-1.5">确认密码</label>
+                    <input type="password" id="authConfirmPassword" name="df_confirm_pass" autocomplete="new-password" placeholder="请再次输入密码"
+                        class="auth-plain-font w-full px-4 py-3 rounded-2xl bg-sky-50/70 dark:bg-slate-800/80 border-2 border-sky-100 dark:border-sky-800/80 focus:border-ocean-400 focus:outline-none text-sm font-normal transition">
+                </div>
+                <div id="auth2FAWrap" class="hidden">
+                    <label class="block text-xs font-bold text-slate-500 dark:text-sky-300 mb-1.5">2FA 动态验证码（6位）</label>
+                    <input type="text" id="authTOTPCode" name="df_totp_code" autocomplete="one-time-code" inputmode="numeric" maxlength="6" placeholder="请输入验证器中的 6 位数字"
+                        class="w-full px-4 py-3 rounded-2xl bg-sky-50/70 dark:bg-slate-800/80 border-2 border-sky-100 dark:border-sky-800/80 focus:border-ocean-400 focus:outline-none font-mono text-sm font-bold tracking-widest transition">
+                </div>
+                <button type="submit" id="authSubmitBtn"
+                    class="w-full py-3.5 rounded-2xl btn-candy-ocean text-white font-bold text-sm tracking-wide">
+                    立即登录
+                </button>
+                <p id="authErrorMsg" class="hidden text-center text-xs sm:text-sm font-bold text-rose-500 dark:text-rose-400 pt-1"></p>
+            </form>
+        </div>
+    </section>
+
+    <!-- 主界面 -->
+    <div id="mainApp" class="hidden relative z-10 flex-1 flex flex-col">
+        <!-- 顶部导航栏 -->
+        <header class="w-full max-w-5xl mx-auto px-4 pt-2 pb-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center">
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-sky-900 dark:text-sky-100 leading-tight">豚宝宝个人财务管家</h1>
+                    <p class="text-xs text-slate-500 dark:text-sky-300/80">Dolphin Personal Finance · 轻盈记账</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button id="themeToggleBtn" type="button" title="切换日间/夜间模式"
+                    class="w-10 h-10 rounded-2xl candy-nav-btn flex items-center justify-center">
+                    <img src="images/icon-moon.svg" alt="夜间" class="w-5 h-5 block dark:hidden">
+                    <img src="images/icon-sun.svg" alt="日间" class="w-5 h-5 hidden dark:block">
+                </button>
+                <button type="button" onclick="openMenuManagerModal()"
+                    class="px-3.5 py-2 rounded-2xl candy-nav-btn text-xs sm:text-sm font-bold text-sky-800 dark:text-sky-200">
+                    🗂️ 菜单
+                </button>
+                <button type="button" onclick="toggleLogsPanel(true)"
+                    class="px-3.5 py-2 rounded-2xl candy-nav-btn text-xs sm:text-sm font-bold text-sky-800 dark:text-sky-200">
+                    📃 日志
+                </button>
+                <button type="button" onclick="openSysSettingsModal()"
+                    class="px-3.5 py-2 rounded-2xl candy-nav-btn text-xs sm:text-sm font-bold text-sky-800 dark:text-sky-200">
+                    ⚙️ 设置
+                </button>
+                <button type="button" onclick="logout()"
+                    class="px-3.5 py-2 rounded-2xl candy-nav-btn border-rose-200/90 dark:border-rose-500/35 text-xs sm:text-sm font-bold text-rose-500 hover:bg-rose-500 hover:text-white hover:border-rose-500">
+                    🚪 退出
+                </button>
+            </div>
+        </header>
+        <!-- 查看日志面板 -->
+        
+
+
+        <main class="w-full max-w-5xl mx-auto px-4 pb-12 space-y-5 flex-1">
+            <!-- 豚宝宝互动欢迎卡片 + 快速记账按钮 -->
+            <section class="candy-card rounded-[28px] p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <div id="duduMascotWrapper" onclick="triggerDuduInteraction()" title="点我摸摸豚宝宝！"
+                        class="relative w-16 h-16 shrink-0 cursor-pointer select-none">
+                        <div id="duduSprite" class="w-full h-full animate-dudu-float">
+                            <img src="images/dolphin-day.svg" alt="豚宝宝" class="w-full h-full drop-shadow-md block dark:hidden" draggable="false">
+                            <img src="images/dolphin-night.svg" alt="豚宝宝" class="w-full h-full drop-shadow-md hidden dark:block" draggable="false">
+                        </div>
+                    </div>
+                    <div>
+                        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300 text-xs font-bold mb-1">
+                            <span> 豚宝宝小提示</span>
+                        </div>
+                        <p id="duduSpeechText" class="mascot-bubble inline-block px-3.5 py-1.5 rounded-2xl text-xs sm:text-sm font-medium text-sky-900/85 dark:text-sky-100/95">
+                            每一笔小开支都记下来，豚宝宝帮你守好小金库！✨
+                        </p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
+                    <button type="button" onclick="openInlineEntry('income')"
+                        class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl btn-candy-mint text-white font-bold text-sm leading-none">
+                        <span class="w-4 h-4 inline-flex items-center justify-center text-[15px] leading-none shrink-0">💰</span>
+                        <span>记收入</span>
+                    </button>
+                    <button type="button" onclick="openInlineEntry('expense')"
+                        class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl btn-candy-coral text-white font-bold text-sm leading-none">
+                        <span class="w-4 h-4 inline-flex items-center justify-center text-[15px] leading-none shrink-0">💸</span>
+                        <span>记支出</span>
+                    </button>
+                    <button type="button" onclick="exportCSV()"
+                        class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl btn-candy-ocean text-white font-bold text-sm leading-none">
+                        <span class="w-4 h-4 inline-flex items-center justify-center text-[15px] leading-none shrink-0">📤</span>
+                        <span>导出</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- 账单流水列表 -->
+            <section id="mainBillCard" class="candy-card rounded-[28px] overflow-visible">
+                <!-- 界面切换：支出界面 / 收入界面 / 全部 -->
+                <div class="px-4 py-2.5 border-b border-sky-100 dark:border-sky-800/70 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" data-type="income" class="type-tab px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-mint-500 text-white shadow-sm transition">💰 收入</button>
+                            <button type="button" data-type="expense" class="type-tab px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-sky-50 dark:bg-slate-800 text-slate-600 dark:text-sky-200 hover:bg-sky-100 transition">💸 支出</button>
+                            <button type="button" data-type="" class="type-tab px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-sky-50 dark:bg-slate-800 text-slate-600 dark:text-sky-200 hover:bg-sky-100 transition">🧾 账单</button>
+                            <button type="button" data-type="summary" class="type-tab px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-sky-50 dark:bg-slate-800 text-slate-600 dark:text-sky-200 hover:bg-sky-100 transition">📊 总计</button>
+                        </div>
+
+                        <div id="txRightFilters" class="flex flex-wrap items-center gap-2 flex-1 sm:flex-none justify-end">
+                            <div class="relative inline-flex items-center h-8 day-picker-wrap tx-day-picker-wrap">
+                                <div class="flex items-center h-8 box-border rounded-xl bg-sky-50/80 dark:bg-slate-800 border-2 border-sky-100 dark:border-sky-800 focus-within:border-ocean-400 overflow-hidden transition">
+                                    <input type="text" id="txQueryDateInput" value="" maxlength="10" placeholder="查询日期" title="按日期筛选当天账单（YYYY-MM-DD），留空查看全部日期"
+                                        class="w-[82px] h-full pl-2 pr-0.5 py-0 bg-transparent font-mono text-xs leading-none font-bold text-slate-700 dark:text-sky-100 placeholder:text-slate-400 dark:placeholder:text-sky-300/60 focus:outline-none">
+                                    <button type="button" id="txQueryDateClearBtn" onclick="clearTxQueryDate()" title="清空日期筛选" aria-label="清空日期筛选"
+                                        class="hidden pl-1 pr-2 h-full inline-flex items-center justify-center text-rose-500 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300 hover:bg-rose-50/80 dark:hover:bg-rose-900/30 transition cursor-pointer">
+                                        <svg class="w-3.5 h-3.5 block" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                                            <path d="M4 4l8 8M12 4l-8 8"/>
+                                        </svg>
+                                    </button>
+                                    <button type="button" id="txQueryDatePickerBtn" onclick="toggleTxDayPopover()" title="展开年/月/日选择器"
+                                        class="px-1.5 h-full inline-flex items-center justify-center bg-sky-100/70 dark:bg-slate-700/80 hover:bg-ocean-100 dark:hover:bg-slate-600 text-ocean-600 dark:text-sky-300 border-l border-sky-200/80 dark:border-slate-700 text-[11px] leading-none font-bold transition cursor-pointer">
+                                        ▾
+                                    </button>
+                                </div>
+                                <div id="txDayPopover" class="today-day-popover hidden absolute left-0 top-full mt-2 z-50 w-72 p-3.5 rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-2 border-sky-200 dark:border-sky-700 shadow-candy space-y-3">
+                                    <div class="flex items-center justify-between">
+                                        <button type="button" onclick="stepTxPickerYear(-1)"
+                                            class="w-7 h-7 rounded-xl bg-sky-50 dark:bg-slate-800 hover:bg-sky-100 dark:hover:bg-slate-700 text-ocean-600 dark:text-sky-300 font-bold text-xs transition cursor-pointer">‹</button>
+                                        <span id="txPickerYearLabel" class="font-mono text-sm font-bold text-sky-900 dark:text-sky-100">2026年</span>
+                                        <button type="button" onclick="stepTxPickerYear(1)"
+                                            class="w-7 h-7 rounded-xl bg-sky-50 dark:bg-slate-800 hover:bg-sky-100 dark:hover:bg-slate-700 text-ocean-600 dark:text-sky-300 font-bold text-xs transition cursor-pointer">›</button>
+                                    </div>
+                                    <div id="txPickerMonths" class="grid grid-cols-4 gap-1"></div>
+                                    <div id="txPickerDays" class="grid grid-cols-7 gap-1 pt-1 border-t border-sky-100 dark:border-slate-800"></div>
+                                    <div class="flex items-center justify-between pt-1.5 border-t border-sky-100 dark:border-slate-800 text-xs">
+                                        <button type="button" onclick="clearTxQueryDate(true)" class="px-2.5 py-1 rounded-xl bg-slate-100/90 dark:bg-slate-800 text-slate-500 dark:text-sky-300/80 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold transition cursor-pointer">全部日期</button>
+                                        <button type="button" onclick="setTxQueryDateToNow()" class="px-2.5 py-1 rounded-xl bg-sky-100 dark:bg-slate-800 text-ocean-600 dark:text-sky-300 font-bold hover:bg-ocean-500 hover:text-white transition cursor-pointer">今天</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <select id="accountFilter"
+                                class="h-8 px-3 rounded-xl bg-sky-50/80 dark:bg-slate-800 border-2 border-sky-100 dark:border-sky-800 text-xs font-bold text-slate-700 dark:text-sky-100 focus:outline-none">
+                                <option value="0">全部账户</option>
+                            </select>
+                            <input type="text" id="searchInput" placeholder="搜索客户名称、电话、地址、备注..."
+                                class="h-8 w-44 sm:w-52 px-3.5 rounded-xl bg-sky-50/80 dark:bg-slate-800 border-2 border-sky-100 dark:border-sky-800 text-xs font-medium focus:border-ocean-400 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <!-- 动态分类筛选栏 -->
+                    <div id="categoryFilterBar" class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-sky-100/70 dark:border-sky-800/50"></div>
+                </div>
+
+                <!-- 账单流水视图 -->
+                <div id="txListView">
+                    <!-- 账单卡片式列表（完全自适应，长备注不挤变形） -->
+                    <div id="txList" class="tx-list-container divide-y divide-sky-100/80 dark:divide-sky-800/60"></div>
+
+                    <!-- 分页 -->
+                    <div class="px-4 py-2.5 border-t border-sky-100 dark:border-sky-800/70 flex items-center justify-between text-xs font-medium text-slate-500 dark:text-sky-300/80">
+                        <span id="pageInfo">共 0 条账单</span>
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="btnPrevPage" class="px-3 py-1 rounded-xl bg-sky-50 dark:bg-slate-800 border border-sky-200 dark:border-sky-700 font-bold disabled:opacity-40">上一页</button>
+                            <button type="button" id="btnNextPage" class="px-3 py-1 rounded-xl bg-sky-50 dark:bg-slate-800 border border-sky-200 dark:border-sky-700 font-bold disabled:opacity-40">下一页</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 当天总计视图：显示当天统计与当月30天报表 -->
+                <div id="todaySummaryView" class="hidden px-4 pt-2 pb-5 sm:pb-6 space-y-3">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" id="summarySubTabToday" onclick="switchSummarySubTab('today')"
+                            class="px-3.5 py-1 rounded-full text-xs font-bold bg-sky-50 dark:bg-slate-800 border border-sky-200/80 dark:border-sky-700/70 text-slate-600 dark:text-sky-200 hover:border-ocean-400 transition cursor-pointer">📅 当日总计</button>
+                        <button type="button" id="summarySubTabAll" onclick="switchSummarySubTab('all')"
+                            class="px-3.5 py-1 rounded-full text-xs font-bold bg-ocean-500 text-white shadow-sm transition cursor-pointer">📊 当月总计</button>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold text-sky-900 dark:text-sky-100">📅 当天日期：</span>
+                                <div class="relative inline-block day-picker-wrap">
+                                    <div class="inline-flex items-stretch h-9 rounded-2xl bg-white/90 dark:bg-slate-800/90 border-2 border-sky-200 dark:border-sky-700 focus-within:border-ocean-400 shadow-sm overflow-hidden transition">
+                                        <input type="text" id="todayDateInput" value="" maxlength="10" placeholder="YYYY-MM-DD" title="可直接输入或点击展开年/月/日选择器"
+                                            class="w-28 h-full px-3 py-1.5 bg-transparent font-mono text-xs sm:text-sm font-bold text-ocean-600 dark:text-sky-300 focus:outline-none">
+                                        <button type="button" id="todayDatePickerBtn" onclick="toggleTodayDayPopover()" title="展开年/月/日选择器"
+                                            class="px-2.5 h-full inline-flex items-center justify-center bg-sky-50/90 dark:bg-slate-700/80 hover:bg-ocean-100 dark:hover:bg-slate-600 text-ocean-600 dark:text-sky-300 border-l border-sky-200/80 dark:border-slate-700 text-xs font-bold transition cursor-pointer">
+                                            ▾
+                                        </button>
+                                    </div>
+                                    <div id="todayDayPopover" class="today-day-popover hidden absolute left-0 top-full mt-2 z-50 w-72 p-3.5 rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-2 border-sky-200 dark:border-sky-700 shadow-candy space-y-3">
+                                        <div class="flex items-center justify-between">
+                                            <button type="button" onclick="stepTodayPickerYear(-1)"
+                                                class="w-7 h-7 rounded-xl bg-sky-50 dark:bg-slate-800 hover:bg-sky-100 dark:hover:bg-slate-700 text-ocean-600 dark:text-sky-300 font-bold text-xs transition cursor-pointer">‹</button>
+                                            <span id="todayPickerYearLabel" class="font-mono text-sm font-bold text-sky-900 dark:text-sky-100">2026年</span>
+                                            <button type="button" onclick="stepTodayPickerYear(1)"
+                                                class="w-7 h-7 rounded-xl bg-sky-50 dark:bg-slate-800 hover:bg-sky-100 dark:hover:bg-slate-700 text-ocean-600 dark:text-sky-300 font-bold text-xs transition cursor-pointer">›</button>
+                                        </div>
+                                        <div id="todayPickerMonths" class="grid grid-cols-4 gap-1"></div>
+                                        <div id="todayPickerDays" class="grid grid-cols-7 gap-1 pt-1 border-t border-sky-100 dark:border-slate-800"></div>
+                                        <div class="flex items-center justify-between pt-1.5 border-t border-sky-100 dark:border-slate-800 text-xs">
+                                            <button type="button" onclick="closeTodayDayPopover()" class="px-2.5 py-1 rounded-xl bg-slate-100/90 dark:bg-slate-800 text-slate-500 dark:text-sky-300/80 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold transition cursor-pointer">收起</button>
+                                            <button type="button" onclick="setTodayDateToNow()" class="px-2.5 py-1 rounded-xl bg-sky-100 dark:bg-slate-800 text-ocean-600 dark:text-sky-300 font-bold hover:bg-ocean-500 hover:text-white transition cursor-pointer">今天</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-mint-50/90 dark:bg-emerald-950/40 border-2 border-mint-200/80 dark:border-emerald-800/70">
+                                <span class="text-xs font-bold text-slate-600 dark:text-sky-200">💎 当天利润：</span>
+                                <span id="todayTotalProfitTop" class="font-mono text-sm sm:text-base font-bold text-ocean-600 dark:text-sky-300">¥0.00</span>
+                            </div>
+                            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-amber-50/90 dark:bg-amber-950/40 border-2 border-amber-200/80 dark:border-amber-800/70">
+                                <span class="text-xs font-bold text-slate-600 dark:text-sky-200">✨ 当天额外：</span>
+                                <span id="todayTotalExtraTop" class="font-mono text-sm sm:text-base font-bold text-amber-600 dark:text-amber-300">¥0.00</span>
+                            </div>
+                            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-rose-50/90 dark:bg-rose-950/40 border-2 border-rose-200/80 dark:border-rose-800/70">
+                                <span class="text-xs font-bold text-slate-600 dark:text-sky-200">💸 当天支出：</span>
+                                <span id="todayTotalExpenseTop" class="font-mono text-sm sm:text-base font-bold text-coral-500 dark:text-rose-300">¥0.00</span>
+                            </div>
+                        </div>
+                        <span id="todayTotalIncomeHint" class="text-xs font-mono font-bold text-slate-400 dark:text-sky-300/80">当天收入 ¥0.00 · 当天成本 ¥0.00</span>
+                    </div>
+
+                    <!-- 当月 30 天各分类增减报表图 -->
+                    <div class="space-y-3 pt-2 border-t border-sky-100/80 dark:border-sky-800/60">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs sm:text-sm font-bold text-sky-900 dark:text-sky-100">📊 当月每日各分类增减报表</span>
+                                <span id="today30MonthHint" class="text-[11px] font-mono font-bold text-slate-400 dark:text-sky-300/80">1日 ~ 30日逐日对比</span>
+                            </div>
+                            <div class="inline-flex items-center gap-1.5 bg-sky-50/90 dark:bg-slate-800/90 p-1 rounded-xl border border-sky-200/80 dark:border-slate-700">
+                                <button type="button" id="today30MetricIncomeBtn" onclick="setToday30Metric('income')"
+                                    class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500 text-white shadow-sm transition cursor-pointer">收入走势</button>
+                                <button type="button" id="today30MetricProfitBtn" onclick="setToday30Metric('profit')"
+                                    class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-500 dark:text-sky-300 transition cursor-pointer">利润走势</button>
+                                <button type="button" id="today30MetricExpenseBtn" onclick="setToday30Metric('expense')"
+                                    class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-500 dark:text-sky-300 transition cursor-pointer">支出走势</button>
+                                <button type="button" id="today30MetricExtraBtn" onclick="setToday30Metric('extra')"
+                                    class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-500 dark:text-sky-300 transition cursor-pointer">额外走势</button>
+                            </div>
+                        </div>
+                        <div id="today30MonthChartsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+                    </div>
+
+                    <!-- 当天各收入分类收入与利润 -->
+                    <div class="space-y-2.5">
+                        <div class="text-xs font-bold text-slate-500 dark:text-sky-300">📈 当天各收入分类收入与利润</div>
+                        <div id="todaySummaryCatCards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                    </div>
+
+                    <!-- 当天支出各分类报表 -->
+                    <div class="space-y-3 pt-2 border-t border-sky-100/80 dark:border-sky-800/60">
+                        <div class="flex items-center justify-between">
+                            <div class="text-xs font-bold text-slate-500 dark:text-sky-300">💸 当天支出各分类报表</div>
+                            <span id="todayExpCountHint" class="text-xs font-bold text-slate-400 dark:text-sky-300/80">共 0 笔支出</span>
+                        </div>
+                        <div id="todayExpCategoryReportCards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                        <div class="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-rose-50/80 to-amber-50/70 dark:from-slate-800/90 dark:to-rose-950/30 border border-rose-200/80 dark:border-rose-900/60 space-y-2.5">
+                            <div class="text-xs font-bold text-coral-500 dark:text-rose-300">💸 当天总支出汇总（各支出分类相加）</div>
+                            <div id="todayExpSummaryFormula" class="flex flex-wrap items-center gap-2 text-sm font-bold text-slate-700 dark:text-sky-100"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 总计视图：顶部新增当月总利润，下方各收入分类收入与当月利润 -->
+                <div id="totalSummaryView" class="hidden px-4 pt-2 pb-5 sm:pb-6 space-y-3">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" id="summarySubTabTodayAll" onclick="switchSummarySubTab('today')"
+                            class="px-3.5 py-1 rounded-full text-xs font-bold bg-sky-50 dark:bg-slate-800 border border-sky-200/80 dark:border-sky-700/70 text-slate-600 dark:text-sky-200 hover:border-ocean-400 transition cursor-pointer">📅 当日总计</button>
+                        <button type="button" id="summarySubTabAllAll" onclick="switchSummarySubTab('all')"
+                            class="px-3.5 py-1 rounded-full text-xs font-bold bg-ocean-500 text-white shadow-sm transition cursor-pointer">📊 当月总计</button>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold text-slate-500 dark:text-sky-300">统计月份：</span>
+                                <div class="relative inline-block month-picker-wrap">
+                                    <div class="inline-flex items-center rounded-2xl bg-white/90 dark:bg-slate-800/90 border-2 border-sky-200 dark:border-sky-700 focus-within:border-ocean-400 shadow-sm overflow-hidden transition">
+                                        <input type="text" id="summaryMonthInput" placeholder="2026-11" maxlength="7" title="可直接输入年月，如 2026-11"
+                                            class="w-24 px-3 py-1.5 bg-transparent text-xs sm:text-sm font-mono font-bold text-sky-900 dark:text-sky-100 focus:outline-none">
+                                        <button type="button" id="summaryMonthPickerBtn" onclick="toggleCandyMonthPopover('summary')" title="展开月份选择器"
+                                            class="px-2.5 py-1.5 bg-sky-50/90 dark:bg-slate-700/80 hover:bg-ocean-100 dark:hover:bg-slate-600 text-ocean-600 dark:text-sky-300 border-l border-sky-200/80 dark:border-sky-700 text-xs font-bold transition cursor-pointer">
+                                            ▾
+                                        </button>
+                                    </div>
+                                    <div id="summaryMonthPopover" class="hidden absolute left-0 top-full mt-2 z-40 w-64 p-3.5 rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-2 border-sky-200 dark:border-sky-700 shadow-candy space-y-3">
+                                        <div class="flex items-center justify-between">
+                                            <button type="button" onclick="stepCandyMonthYear('summary', -1)"
+                                                class="w-7 h-7 rounded-xl bg-sky-50 dark:bg-slate-800 hover:bg-sky-100 dark:hover:bg-slate-700 text-ocean-600 dark:text-sky-300 font-bold text-xs transition cursor-pointer">‹</button>
+                                            <span id="summaryPopoverYear" class="font-mono text-sm font-bold text-sky-900 dark:text-sky-100">2026年</span>
+                                            <button type="button" onclick="stepCandyMonthYear('summary', 1)"
+                                                class="w-7 h-7 rounded-xl bg-sky-50 dark:bg-slate-800 hover:bg-sky-100 dark:hover:bg-slate-700 text-ocean-600 dark:text-sky-300 font-bold text-xs transition cursor-pointer">›</button>
+                                        </div>
+                                        <div id="summaryPopoverMonths" class="grid grid-cols-3 gap-1.5"></div>
+                                        <div class="flex items-center justify-between pt-1.5 border-t border-sky-100 dark:border-slate-800 text-xs">
+                                            <button type="button" onclick="closeCandyMonthPopover('summary')" class="px-2.5 py-1 rounded-xl bg-slate-100/90 dark:bg-slate-800 text-slate-500 dark:text-sky-300/80 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold transition cursor-pointer">收起</button>
+                                            <button type="button" onclick="pickCandyCurrentMonth('summary')" class="px-2.5 py-1 rounded-xl bg-sky-100 dark:bg-slate-800 text-ocean-600 dark:text-sky-300 font-bold hover:bg-ocean-500 hover:text-white transition cursor-pointer">本月</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-mint-50/90 dark:bg-emerald-950/40 border-2 border-mint-200/80 dark:border-emerald-800/70">
+                                <span class="text-xs font-bold text-slate-600 dark:text-sky-200">💎 当月总利润：</span>
+                                <span id="summaryTotalProfitTop" class="font-mono text-sm sm:text-base font-bold text-ocean-600 dark:text-sky-300">¥0.00</span>
+                            </div>
+                            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-amber-50/90 dark:bg-amber-950/40 border-2 border-amber-200/80 dark:border-amber-800/70">
+                                <span class="text-xs font-bold text-slate-600 dark:text-sky-200">✨ 当月总额外：</span>
+                                <span id="summaryTotalExtraTop" class="font-mono text-sm sm:text-base font-bold text-amber-600 dark:text-amber-300">¥0.00</span>
+                            </div>
+                            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-rose-50/90 dark:bg-rose-950/40 border-2 border-rose-200/80 dark:border-rose-800/70">
+                                <span class="text-xs font-bold text-slate-600 dark:text-sky-200">💸 当月总支出：</span>
+                                <span id="summaryTotalExpenseTop" class="font-mono text-sm sm:text-base font-bold text-coral-500 dark:text-rose-300">¥0.00</span>
+                            </div>
+                        </div>
+                        <span id="summaryTotalIncomeHint" class="text-xs font-mono font-bold text-slate-400 dark:text-sky-300/80">总收入 ¥0.00 · 总成本 ¥0.00</span>
+                    </div>
+
+                    <!-- 12 个月各收入分类增减统计对比图 -->
+                    <div class="space-y-3 pt-2 border-t border-sky-100/80 dark:border-sky-800/60">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs sm:text-sm font-bold text-sky-900 dark:text-sky-100">📊 12 个月各收入分类增减对比统计图</span>
+                                <span id="income12YearHint" class="text-[11px] font-mono font-bold text-slate-400 dark:text-sky-300/80">1月 ~ 12月逐月对比</span>
+                            </div>
+                            <div class="inline-flex items-center gap-1.5 bg-sky-50/90 dark:bg-slate-800/90 p-1 rounded-xl border border-sky-200/80 dark:border-slate-700">
+                                <button type="button" id="chartMetricIncomeBtn" onclick="setIncome12Metric('income')"
+                                    class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500 text-white shadow-sm transition cursor-pointer">收入走势</button>
+                                <button type="button" id="chartMetricProfitBtn" onclick="setIncome12Metric('profit')"
+                                    class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-500 dark:text-sky-300 transition cursor-pointer">利润走势</button>
+                                <button type="button" id="chartMetricExpenseBtn" onclick="setIncome12Metric('expense')"
+                                    class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-500 dark:text-sky-300 transition cursor-pointer">支出走势</button>
+                                <button type="button" id="chartMetricExtraBtn" onclick="setIncome12Metric('extra')"
+                                    class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-500 dark:text-sky-300 transition cursor-pointer">额外走势</button>
+                            </div>
+                        </div>
+                        <div id="income12MonthChartsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+                    </div>
+
+                    <!-- 所有收入分类的收入与当月利润明细 -->
+                    <div class="space-y-2.5">
+                        <div class="text-xs font-bold text-slate-500 dark:text-sky-300">📈 各收入分类当月收入与利润</div>
+                        <div id="summaryCatCards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                    </div>
+
+                    <!-- 支出总计：当月总支出算式（分类1 + 分类2 + ... = 当月总支出）与各分类报表 -->
+                    <div class="space-y-3 pt-2 border-t border-sky-100/80 dark:border-sky-800/60">
+                        <div class="flex items-center justify-between">
+                            <div class="text-xs font-bold text-slate-500 dark:text-sky-300">💸 支出总计</div>
+                            <span id="expSummaryCountHint" class="text-xs font-bold text-slate-400 dark:text-sky-300/80">共 0 笔支出</span>
+                        </div>
+                        <div id="expCategoryReportCards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                        <div class="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-rose-50/80 to-amber-50/70 dark:from-slate-800/90 dark:to-rose-950/30 border border-rose-200/80 dark:border-rose-900/60 space-y-2.5">
+                            <div class="text-xs font-bold text-coral-500 dark:text-rose-300">💸 当月总支出汇总（各支出分类相加）</div>
+                            <div id="expSummaryFormula" class="flex flex-wrap items-center gap-2 text-sm font-bold text-slate-700 dark:text-sky-100"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 记账内嵌视图（像收入界面/支出界面/总计一样直接在主卡片内替换显示） -->
+                                <!-- 操作日志视图（切换「查看日志」时在主卡片区域显示） -->
+                <div id="logsView" class="hidden p-4 sm:p-5 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-base font-bold text-sky-900 dark:text-sky-100">操作日志</h2>
+                            <p class="text-xs text-slate-500 dark:text-sky-300">记录登入、退出、记账、分类/账户/预算/密码/安全等全部操作（同步打印至后台终端）</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input id="logSearchInput" type="text" oninput="loadOperationLogs()" placeholder="搜索操作、详情、用户、IP..."
+                                class="px-3 py-1.5 rounded-xl border border-sky-200 dark:border-sky-700 bg-white dark:bg-slate-800 text-xs font-medium">
+
+
+                            <button type="button" onclick="exitLogsView()"
+                                class="px-3.5 py-1.5 rounded-xl candy-nav-btn text-xs font-bold text-slate-600 dark:text-sky-200">🧾 返回账单</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto border border-sky-100 dark:border-slate-700 rounded-2xl">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-sky-50/80 dark:bg-slate-800/80 text-slate-600 dark:text-sky-200 border-b border-sky-100 dark:border-slate-700">
+                                    <th class="py-2.5 px-3 font-bold">ID号</th>
+                                    <th class="py-2.5 px-3 font-bold">时间</th>
+                                    <th class="py-2.5 px-3 font-bold">操作记录</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logsTableBody" class="divide-y divide-sky-50 dark:divide-slate-800">
+                                <tr><td colspan="3" class="py-6 text-center text-slate-400">暂无日志</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+<div id="inlineEntryView" class="hidden p-3.5 sm:p-4 space-y-3">                   <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="inline-flex p-0.5 rounded-xl bg-sky-50 dark:bg-slate-800 border border-sky-200/80 dark:border-sky-700/70">
+                            <button type="button" id="inlineBtnIncome" onclick="setInlineEntryType('income')"
+                                class="px-3 py-1 rounded-lg text-xs font-bold transition">💰 收入</button>
+                            <button type="button" id="inlineBtnExpense" onclick="setInlineEntryType('expense')"
+                                class="px-3 py-1 rounded-lg text-xs font-bold transition">💸 支出</button>
+                        </div>
+                        
+                    </div>
+
+                    <form id="inlineTxForm" class="space-y-2.5" novalidate>
+                        <input type="hidden" id="inlineTxType" value="income">
+
+                        <!-- 金额 / 成本 / 额外金额（收入三列，支出仅金额一列） -->
+                        <div id="inlineAmountGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 dark:text-sky-300 mb-1">金额（元）*</label>
+                                <input type="number" id="inlineTxAmount" step="0.01" min="0.01" required placeholder="0.00"
+                                    class="w-full px-3 py-1.5 rounded-xl bg-sky-50/70 dark:bg-slate-800 border border-sky-200 dark:border-sky-800 focus:border-ocean-400 focus:outline-none font-mono text-sm font-bold">
+                            </div>
+                            <div id="inlineCostWrap">
+                                <label class="block text-[11px] font-bold text-slate-500 dark:text-sky-300 mb-1">成本（元）</label>
+                                <input type="number" id="inlineTxCost" step="0.01" min="0" placeholder="0"
+                                    class="w-full px-3 py-1.5 rounded-xl bg-sky-50/70 dark:bg-slate-800 border border-sky-200 dark:border-sky-800 focus:border-ocean-400 focus:outline-none font-mono text-sm font-bold">
+                            </div>
+                            <div id="inlineExtraWrap">
+                                <label class="block text-[11px] font-bold text-slate-500 dark:text-sky-300 mb-1">额外金额（元）</label>
+                                <input type="number" id="inlineTxExtra" step="0.01" min="0" placeholder="0"
+                                    class="w-full px-3 py-1.5 rounded-xl bg-sky-50/70 dark:bg-slate-800 border border-sky-200 dark:border-sky-800 focus:border-ocean-400 focus:outline-none font-mono text-sm font-bold">
+                            </div>
+                        </div>
+
+                        <!-- 分类点选 -->
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 dark:text-sky-300 mb-1">分类 *（点选）</label>
+                            <input type="hidden" id="inlineTxCategory" value="">
+                            <div id="inlineQuickCats" class="flex flex-wrap gap-1.5"></div>
+                        </div>
+
+                        <!-- 账户 & 时间日期 -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 dark:text-sky-300 mb-1">账户 *</label>
+                                <select id="inlineTxAccount" required
+                                    class="w-full px-3 py-1.5 rounded-xl bg-sky-50/70 dark:bg-slate-800 border border-sky-200 dark:border-sky-800 focus:border-ocean-400 focus:outline-none text-xs font-medium"></select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 dark:text-sky-300 mb-1">日期 *</label>
+                                <input type="text" id="inlineTxDate" required placeholder="YYYY-MM-DD"
+                                    class="w-full px-3 py-1.5 rounded-xl bg-sky-50/70 dark:bg-slate-800 border border-sky-200 dark:border-sky-800 focus:border-ocean-400 focus:outline-none font-mono text-xs font-medium text-sky-900 dark:text-sky-100 transition">
+                            </div>
+                        </div>
+
+                        <!-- 备注 -->
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 dark:text-sky-300 mb-1">备注</label>
+                            <input type="text" id="inlineTxRemark" placeholder="记录这笔账单的详细说明..."
+                                class="w-full px-3 py-1.5 rounded-xl bg-sky-50/70 dark:bg-slate-800 border border-sky-200 dark:border-sky-800 focus:border-ocean-400 focus:outline-none text-xs">
+                        </div>
+
+                        <!-- 客户信息（仅收入显示） -->
+                        <div id="inlineCustomerWrap" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 dark:text-sky-300 mb-1">客户名称</label>
+                                <input type="text" id="inlineTxCustomerName" placeholder="选填，输入客户姓名"
+                                    class="w-full px-3 py-1.5 rounded-xl bg-sky-50/70 dark:bg-slate-800 border border-sky-200 dark:border-sky-800 focus:border-ocean-400 focus:outline-none text-xs font-medium">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 dark:text-sky-300 mb-1">电话</label>
+                                <input type="text" id="inlineTxCustomerPhone" placeholder="选填，输入联系电话"
+                                    class="w-full px-3 py-1.5 rounded-xl bg-sky-50/70 dark:bg-slate-800 border border-sky-200 dark:border-sky-800 focus:border-ocean-400 focus:outline-none text-xs font-medium">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 dark:text-sky-300 mb-1">地址</label>
+                                <input type="text" id="inlineTxCustomerAddress" placeholder="选填，输入客户地址"
+                                    class="w-full px-3 py-1.5 rounded-xl bg-sky-50/70 dark:bg-slate-800 border border-sky-200 dark:border-sky-800 focus:border-ocean-400 focus:outline-none text-xs font-medium">
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end gap-2 pt-0.5">
+                            <button type="button" onclick="exitInlineEntryView()"
+                                class="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-sky-200 font-bold text-xs">取消</button>
+                            <button type="submit" id="inlineTxSubmitBtn"
+                                class="px-4 py-1.5 rounded-xl bg-mint-500 hover:bg-mint-400 text-white font-bold text-xs transition">保存收入</button>
+                        </div>
+                    </form>
+                </div>
+
+            </section>
+        
+            <!-- 底部操作日志列表 -->
+            
+
+        </main>
+    </div>
+
+    <!-- 记账 / 编辑账单弹窗 -->
+    <div id="txModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl border-2 border-sky-200 dark:border-sky-800 shadow-candy p-6 space-y-4 my-auto">
+            <div class="flex items-center justify-between">
+                <h3 id="txModalTitle" class="text-lg font-bold text-sky-900 dark:text-sky-100">记一笔</h3>
+                <button type="button" onclick="closeModal('txModal')" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+            </div>
+            <form id="txForm" class="space-y-4" novalidate>
+                <input type="hidden" id="txId" value="0">
+                <input type="hidden" id="txType" value="expense">
+
+                <!-- 收入/支出切换 -->
+                <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-sky-50 dark:bg-slate-800">
+                    <button type="button" id="btnTypeIncome" onclick="setTxType('income')"
+                        class="py-2 rounded-xl text-sm font-bold transition">💰 收入</button>
+                    <button type="button" id="btnTypeExpense" onclick="setTxType('expense')"
+                        class="py-2 rounded-xl text-sm font-bold transition">💸 支出</button>
+                </div>
+
+                <div id="txAmountGrid" class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 dark:text-sky-300 mb-1.5">金额（元）*</label>
+                        <input type="number" id="txAmount" step="0.01" min="0.01" required placeholder="0.00"
+                            class="w-full px-3.5 py-2.5 rounded-2xl bg-sky-50/70 dark:bg-slate-800 border-2 border-sky-100 dark:border-sky-800 focus:border-ocean-400 focus:outline-none font-mono text-lg font-bold">
+                    </div>
+                    <div id="txCostWrap">
+                        <label class="block text-xs font-bold text-slate-500 dark:text-sky-300 mb-1.5">成本（元）</label>
+                        <input type="number" id="txCost" step="0.01" min="0" placeholder="0"
+                            class="w-full px-3.5 py-2.5 rounded-2xl bg-sky-50/70 dark:bg-slate-800 border-2 border-sky-100 dark:border-sky-800 focus:border-ocean-400 focus:outline-none font-mono text-lg font-bold">
+                    </div>
+                    <div id="txExtraWrap" class="hidden">
+                        <label class="block text-xs font-bold text-slate-500 dark:text-sky-300 mb-1.5">额外金额（元）</label>
+                        <input type="number" id="txExtraAmount" step="0.01" min="0" placeholder="0"
+                            class="w-full px-3.5 py-2.5 rounded-2xl bg-sky-50/70 dark:bg-slate-800 border-2 border-sky-100 dark:border-sky-800 focus:border-ocean-400 focus:outline-none font-mono text-lg font-bold">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 dark:text-sky-300 mb-1.5">分类 *（点选）</label>
+                    <input type="hidden" id="txCategory" value="">
+                    <div id="quickCats" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 dark:text-sky-300 mb-1.5">账户 *</label>
+                        <select id="txAccount" required
+                            class="w-full px-3.5 py-2.5 rounded-2xl bg-sky-50/70 dark:bg-slate-800 border-2 border-sky-100 dark:border-sky-800 focus:border-ocean-400 focus:outline-none text-sm font-medium"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 dark:text-sky-300 mb-1.5">日期 *</label>
+                        <input type="text" id="txDate" required placeholder="YYYY-MM-DD"
+                            class="w-full px-3.5 py-2.5 rounded-2xl bg-sky-50/70 dark:bg-slate-800 border-2 border-sky-100 dark:border-sky-800 focus:border-ocean-400 focus:outline-none font-mono text-xs font-medium text-sky-900 dark:text-sky-100 transition">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 dark:text-sky-300 mb-1.5">备注</label>
+                    <textarea id="txRemark" rows="2" placeholder="记录这笔账单的详细说明..."
+                        class="w-full px-4 py-2.5 rounded-2xl bg-sky-50/70 dark:bg-slate-800 border-2 border-sky-100 dark:border-sky-800 focus:border-ocean-400 focus:outline-none text-sm"></textarea>
+                </div>
+
+                <div id="txCustomerWrap" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 dark:text-sky-300 mb-1.5">客户名称</label>
+                            <input type="text" id="txCustomerName" placeholder="选填，输入客户姓名"
+                                class="w-full px-3.5 py-2.5 rounded-2xl bg-sky-50/70 dark:bg-slate-800 border-2 border-sky-100 dark:border-sky-800 focus:border-ocean-400 focus:outline-none text-sm font-medium">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 dark:text-sky-300 mb-1.5">电话</label>
+                            <input type="text" id="txCustomerPhone" placeholder="选填，输入联系电话"
+                                class="w-full px-3.5 py-2.5 rounded-2xl bg-sky-50/70 dark:bg-slate-800 border-2 border-sky-100 dark:border-sky-800 focus:border-ocean-400 focus:outline-none text-sm font-medium">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 dark:text-sky-300 mb-1.5">地址</label>
+                        <input type="text" id="txCustomerAddress" placeholder="选填，输入客户地址"
+                            class="w-full px-3.5 py-2.5 rounded-2xl bg-sky-50/70 dark:bg-slate-800 border-2 border-sky-100 dark:border-sky-800 focus:border-ocean-400 focus:outline-none text-sm font-medium">
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('txModal')"
+                        class="px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-sky-200 font-bold text-sm">取消</button>
+                    <button type="submit"
+                        class="px-6 py-2.5 rounded-2xl bg-ocean-500 hover:bg-ocean-400 text-white font-bold text-sm transition">保存账单</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+
+    <!-- 菜单管理弹窗（整合分类管理与账户管理） -->
+    <div id="menuManagerModal" class="hidden fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl border-2 border-sky-200 dark:border-sky-800 shadow-candy p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-sky-900 dark:text-sky-100">🗂️ 菜单管理</h3>
+                <button type="button" onclick="closeModal('menuManagerModal')" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-sky-50 dark:bg-slate-800">
+                <button type="button" id="menuTabCategories" onclick="switchMenuManagerTab('categories')"
+                    class="py-2 rounded-xl text-xs font-bold transition">🏷️ 分类管理</button>
+                <button type="button" id="menuTabAccounts" onclick="switchMenuManagerTab('accounts')"
+                    class="py-2 rounded-xl text-xs font-bold transition">💳 账户管理</button>
+            </div>
+            <div id="menuPanelCategories" class="space-y-4">
+            <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-sky-50 dark:bg-slate-800">
+                <button type="button" id="catMgrTabIncome" onclick="switchCatMgrType('income')" class="py-2 rounded-xl text-xs font-bold transition">📈 收入分类</button>
+                <button type="button" id="catMgrTabExpense" onclick="switchCatMgrType('expense')" class="py-2 rounded-xl text-xs font-bold transition">💸 支出分类</button>
+            </div>
+            <form id="catForm" class="space-y-2" novalidate>
+                <div class="flex gap-2">
+                    <input type="hidden" id="newCatIcon" value="">
+                    <input type="text" id="newCatName" required placeholder="输入新分类名称（如：收入1、收入2、收入4）"
+                        class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-sky-50 dark:bg-slate-800 border border-sky-200 dark:border-sky-700 text-sm focus:border-ocean-400 focus:outline-none">
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-ocean-500 text-white font-bold text-xs shrink-0">添加</button>
+                </div>
+            </form>
+            <div id="catManageList" class="space-y-2 max-h-60 overflow-y-auto"></div>
+            </div>
+            <div id="menuPanelAccounts" class="hidden space-y-4">
+            <form id="accountForm" class="space-y-2" novalidate>
+                <div class="flex gap-2">
+                    <input type="hidden" id="accIcon" value="">
+                    <input type="text" id="accName" required placeholder="账户名(如招商卡、微信)"
+                        class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-sky-50 dark:bg-slate-800 border border-sky-200 dark:border-sky-700 text-sm focus:border-ocean-400 focus:outline-none">
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-ocean-500 text-white font-bold text-xs shrink-0">添加</button>
+                </div>
+            </form>
+            <div id="accountManageList" class="space-y-2 max-h-60 overflow-y-auto"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 系统设置弹窗（包含：修改密码 + 2FA 验证） -->
+    <div id="sysSettingsModal" class="hidden fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl border-2 border-sky-200 dark:border-sky-800 shadow-candy p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-sky-900 dark:text-sky-100">⚙️ 系统设置</h3>
+                <button type="button" onclick="closeModal('sysSettingsModal')" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-sky-50 dark:bg-slate-800">
+                <button type="button" id="sysTabPassword" onclick="switchSysTab('password')"
+                    class="py-2 rounded-xl text-xs font-bold transition">🔑 改密</button>
+                <button type="button" id="sysTab2FA" onclick="switchSysTab('2fa')"
+                    class="py-2 rounded-xl text-xs font-bold transition">🛡️ 2FA 验证</button>
+                <button type="button" id="sysTabSession" onclick="switchSysTab('session')"
+                    class="py-2 rounded-xl text-xs font-bold transition">⏱️ 会话过期</button>
+            </div>
+
+            <!-- 改密面板 -->
+            <div id="sysPanelPassword" class="space-y-3">
+                <form id="pwdForm" class="space-y-3" novalidate>
+                    <input type="password" id="oldPwd" required placeholder="原密码"
+                        class="w-full px-4 py-2.5 rounded-2xl bg-sky-50/70 dark:bg-slate-800 border-2 border-sky-100 dark:border-sky-800 text-sm focus:outline-none">
+                    <input type="password" id="newPwd" required minlength="6" placeholder="新密码"
+                        class="w-full px-4 py-2.5 rounded-2xl bg-sky-50/70 dark:bg-slate-800 border-2 border-sky-100 dark:border-sky-800 text-sm focus:outline-none">
+                    <input type="password" id="newPwdConfirm" required minlength="6" placeholder="再次输入新密码"
+                        class="w-full px-4 py-2.5 rounded-2xl bg-sky-50/70 dark:bg-slate-800 border-2 border-sky-100 dark:border-sky-800 text-sm focus:outline-none">
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal('sysSettingsModal')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold transition cursor-pointer">取消</button>
+                        <button type="submit" class="px-5 py-2 rounded-xl bg-ocean-500 hover:bg-ocean-400 text-white text-xs font-bold transition cursor-pointer">确认修改</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 2FA 验证面板 -->
+            <div id="sysPanel2FA" class="hidden space-y-3.5">
+                <div class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-sky-50/80 dark:bg-slate-800/80 border border-sky-200/80 dark:border-sky-700/70">
+                    <span class="text-xs font-bold text-slate-600 dark:text-sky-200">两步验证（TOTP）状态</span>
+                    <span id="twoFAStatusBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-600">未开启</span>
+                </div>
+
+                <!-- 未开启时：生成密钥并绑定 -->
+                <div id="twoFASetupBox" class="space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs text-slate-500 dark:text-sky-300/80">使用验证器 App 绑定密钥后，登录需输入 6 位动态码</span>
+                        <button type="button" onclick="generate2FASecret()"
+                            class="px-3 py-1.5 rounded-xl bg-ocean-500 hover:bg-ocean-400 text-white text-xs font-bold shrink-0 transition cursor-pointer">生成密钥</button>
+                    </div>
+
+                    <div id="twoFASecretCard" class="hidden p-3 rounded-2xl bg-sky-50/70 dark:bg-slate-800/70 border border-sky-200/80 dark:border-sky-700/70 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-bold text-slate-500 dark:text-sky-300">密钥（Base32）</span>
+                            <button type="button" onclick="copy2FASecret()" class="text-xs font-bold text-ocean-600 dark:text-sky-300 hover:underline cursor-pointer">复制密钥</button>
+                        </div>
+                        <div id="twoFASecretText" class="font-mono text-xs font-bold text-sky-900 dark:text-sky-100 break-all select-all bg-white/80 dark:bg-slate-900/80 px-2.5 py-1.5 rounded-xl"></div>
+
+                    </div>
+
+                    <form id="twoFAEnableForm" class="space-y-2.5" novalidate>
+                        <input type="text" id="twoFAVerifyCode" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required placeholder="输入验证器显示的 6 位验证码"
+                            class="w-full px-4 py-2.5 rounded-2xl bg-sky-50/70 dark:bg-slate-800 border-2 border-sky-100 dark:border-sky-800 font-mono text-sm font-bold tracking-widest focus:outline-none">
+                        <div class="flex justify-end">
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-mint-500 hover:bg-mint-400 text-white text-xs font-bold transition cursor-pointer">验证并开启 2FA</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- 已开启时：输入当前密码与 6 位动态验证码关闭 2FA -->
+                <div id="twoFAEnabledBox" class="hidden space-y-3">
+                    <p class="text-xs text-slate-500 dark:text-sky-300/80">当前登录已启用 2FA 动态验证码保护。如需关闭，请输入当前登录密码与 6 位动态验证码：</p>
+                    <form id="twoFADisableForm" class="space-y-2.5" novalidate>
+                        <input type="password" id="twoFADisablePwd" required placeholder="请输入当前登录密码"
+                            class="w-full px-4 py-2.5 rounded-2xl bg-sky-50/70 dark:bg-slate-800 border-2 border-sky-100 dark:border-sky-800 text-sm focus:outline-none">
+                        <input type="text" id="twoFADisableTOTPCode" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required placeholder="请输入验证器中的 6 位动态验证码"
+                            class="w-full px-4 py-2.5 rounded-2xl bg-sky-50/70 dark:bg-slate-800 border-2 border-sky-100 dark:border-sky-800 font-mono text-sm font-bold tracking-widest focus:outline-none">
+                        <div class="flex justify-end">
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-coral-500 hover:bg-coral-400 text-white text-xs font-bold transition cursor-pointer">关闭 2FA 验证</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 会话过期时间面板 -->
+            <div id="sysPanelSession" class="hidden space-y-3.5">
+                <div class="px-3.5 py-2.5 rounded-2xl bg-sky-50/80 dark:bg-slate-800/80 border border-sky-200/80 dark:border-sky-700/70 space-y-1">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-600 dark:text-sky-200">当前会话过期时间</span>
+                        <span id="currentSessionTimeoutBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-700 dark:bg-sky-900/60 dark:text-sky-200">10 分钟</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 dark:text-sky-300/80">默认 10 分钟，支持手动填写任意整数分钟（1 ~ 43200）；会话过期后将自动退出登录。</p>
+                </div>
+
+                <form id="sessionTimeoutForm" class="space-y-3" novalidate>
+                    <div>
+                        <label for="sessionTimeoutMinutes" class="block text-xs font-bold text-slate-600 dark:text-sky-200 mb-1.5">会话过期时间（分钟）</label>
+                        <input type="number" id="sessionTimeoutMinutes" required min="1" max="43200" step="1" value="10" placeholder="请输入分钟数，默认 10"
+                            class="w-full px-4 py-2.5 rounded-2xl bg-sky-50/70 dark:bg-slate-800 border-2 border-sky-100 dark:border-sky-800 text-sm font-bold focus:outline-none">
+                    </div>
+                    <div class="flex justify-end gap-2 pt-1">
+                        <button type="button" onclick="closeModal('sysSettingsModal')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold transition cursor-pointer">取消</button>
+                        <button type="submit" class="px-5 py-2 rounded-xl bg-ocean-500 hover:bg-ocean-400 text-white text-xs font-bold transition cursor-pointer">保存设置</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 可爱糖果风全局确认弹窗 -->
+    <div id="candyConfirmModal" class="hidden fixed inset-0 z-[110] bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-sm candy-card rounded-[28px] p-6 space-y-4 text-center">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-sky-50 dark:bg-slate-800/90 border border-sky-200/80 dark:border-sky-700/70 flex items-center justify-center p-2 shadow-sm">
+                <img src="images/dolphin-day.svg" alt="豚宝宝" class="w-full h-full block dark:hidden" draggable="false">
+                <img src="images/dolphin-night.svg" alt="豚宝宝" class="w-full h-full hidden dark:block" draggable="false">
+            </div>
+            <div class="space-y-1.5">
+                <h3 id="candyConfirmTitle" class="text-base font-bold text-sky-900 dark:text-sky-100">确认操作</h3>
+                <p id="candyConfirmMessage" class="text-xs sm:text-sm text-slate-500 dark:text-sky-300/85 leading-relaxed"></p>
+            </div>
+            <div class="flex items-center justify-center gap-2.5 pt-1">
+                <button type="button" id="candyConfirmOkBtn"
+                    class="flex-1 py-2.5 rounded-2xl btn-candy-coral text-white font-bold text-xs sm:text-sm transition cursor-pointer">确定删除</button>
+                <button type="button" id="candyConfirmCancelBtn"
+                    class="flex-1 py-2.5 rounded-2xl bg-sky-50 dark:bg-slate-800 hover:bg-sky-100 dark:hover:bg-slate-700 border border-sky-200/80 dark:border-sky-700/70 text-slate-600 dark:text-sky-200 font-bold text-xs sm:text-sm transition cursor-pointer">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast 提示 -->
+    <div id="toast" role="status" aria-live="polite" class="hidden fixed top-5 left-1/2 -translate-x-1/2 z-[100] candy-toast px-4 py-2 rounded-full text-xs sm:text-sm font-bold flex items-center gap-2 pointer-events-none"></div>
+
+    <script src="js/mascot.js"></script>
+    <script src="js/app.js?v=75"></script>
+</body>
+</html>

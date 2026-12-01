@@ -1,0 +1,348 @@
+/* ==================== 豚宝宝个人财务管家 · 糖果海洋可爱风全局样式 ==================== */
+
+:root {
+    --candy-card-bg: rgba(255, 255, 255, 0.88);
+    --candy-card-border: rgba(186, 230, 253, 0.8);
+    --candy-shadow: 0 14px 34px -10px rgba(56, 189, 248, 0.16), 0 4px 12px -4px rgba(14, 165, 233, 0.06);
+    --candy-shadow-hover: 0 18px 38px -10px rgba(56, 189, 248, 0.22), 0 6px 14px -4px rgba(14, 165, 233, 0.09);
+}
+
+html.dark {
+    --candy-card-bg: rgba(15, 28, 52, 0.84);
+    --candy-card-border: rgba(56, 189, 248, 0.2);
+    --candy-shadow: 0 16px 36px -10px rgba(2, 6, 23, 0.55), 0 4px 12px -4px rgba(14, 165, 233, 0.08);
+    --candy-shadow-hover: 0 20px 40px -10px rgba(2, 6, 23, 0.65);
+    background-color: #061326;
+    color-scheme: dark;
+}
+
+body {
+    transition: background-color 0.4s ease, color 0.3s ease;
+    overflow-x: hidden;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+/* 梦幻糖果海洋云朵渐变背景 */
+html:not(.dark) body {
+    background-color: #eef9ff;
+    background-image:
+        radial-gradient(at 12% 8%, rgba(186, 230, 253, 0.72) 0px, transparent 48%),
+        radial-gradient(at 88% 12%, rgba(254, 205, 211, 0.38) 0px, transparent 44%),
+        radial-gradient(at 82% 85%, rgba(167, 243, 208, 0.48) 0px, transparent 50%),
+        radial-gradient(at 15% 88%, rgba(221, 214, 254, 0.34) 0px, transparent 46%),
+        linear-gradient(180deg, #e7f6ff 0%, #f5fbff 48%, #edfff9 100%);
+    background-attachment: fixed;
+}
+
+/* 深海星空渐变背景（夜间模式） */
+html.dark body {
+    background-color: #061326;
+    background-image:
+        radial-gradient(at 18% 10%, rgba(14, 165, 233, 0.18) 0px, transparent 50%),
+        radial-gradient(at 85% 18%, rgba(168, 85, 247, 0.12) 0px, transparent 45%),
+        radial-gradient(at 78% 88%, rgba(16, 185, 129, 0.12) 0px, transparent 48%),
+        radial-gradient(circle at 50% 0%, #122b52 0%, #091830 55%, #050d1a 100%);
+    background-attachment: fixed;
+}
+
+/* 统一可爱云朵磨砂卡片 */
+.candy-card {
+    background: var(--candy-card-bg);
+    border: 1.5px solid var(--candy-card-border);
+    box-shadow: var(--candy-shadow);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+}
+
+/* 顶部品牌与按钮微动效 */
+.candy-nav-btn {
+    background: rgba(255, 255, 255, 0.86);
+    border: 1.5px solid rgba(186, 230, 253, 0.85);
+    box-shadow: 0 4px 12px -4px rgba(56, 189, 248, 0.14);
+    backdrop-filter: blur(12px);
+    transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.candy-nav-btn:hover {
+    transform: translateY(-1.5px);
+    border-color: #38bdf8;
+    box-shadow: 0 8px 18px -6px rgba(56, 189, 248, 0.25);
+}
+html.dark .candy-nav-btn {
+    background: rgba(15, 28, 52, 0.82);
+    border-color: rgba(56, 189, 248, 0.24);
+    box-shadow: 0 4px 12px -4px rgba(2, 6, 23, 0.45);
+}
+html.dark .candy-nav-btn:hover {
+    border-color: rgba(56, 189, 248, 0.6);
+}
+
+/* 柔和糖果渐变操作按钮（扁平轻盈，无生硬 3D 底座） */
+.btn-candy-mint {
+    background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
+    box-shadow: 0 8px 18px -6px rgba(16, 185, 129, 0.42);
+    transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.btn-candy-mint:hover {
+    transform: translateY(-1.5px);
+    box-shadow: 0 11px 22px -6px rgba(16, 185, 129, 0.52);
+    filter: brightness(1.03);
+}
+
+.btn-candy-coral {
+    background: linear-gradient(135deg, #fb7185 0%, #f43f5e 100%);
+    box-shadow: 0 8px 18px -6px rgba(244, 63, 94, 0.4);
+    transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.btn-candy-coral:hover {
+    transform: translateY(-1.5px);
+    box-shadow: 0 11px 22px -6px rgba(244, 63, 94, 0.5);
+    filter: brightness(1.03);
+}
+
+.btn-candy-ocean {
+    background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%);
+    box-shadow: 0 8px 18px -6px rgba(14, 165, 233, 0.42);
+    transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.btn-candy-ocean:hover {
+    transform: translateY(-1.5px);
+    box-shadow: 0 11px 22px -6px rgba(14, 165, 233, 0.52);
+    filter: brightness(1.03);
+}
+
+/* 可爱对话气泡框 */
+.mascot-bubble {
+    position: relative;
+    background: linear-gradient(135deg, rgba(240, 249, 255, 0.95) 0%, rgba(236, 253, 245, 0.92) 100%);
+    border: 1.5px solid rgba(186, 230, 253, 0.85);
+}
+html.dark .mascot-bubble {
+    background: linear-gradient(135deg, rgba(14, 42, 74, 0.72) 0%, rgba(13, 54, 62, 0.62) 100%);
+    border-color: rgba(56, 189, 248, 0.25);
+}
+
+/* 统一输入框柔焦效果 */
+input:focus, select:focus, textarea:focus {
+    box-shadow: 0 0 0 3.5px rgba(56, 189, 248, 0.18);
+}
+html.dark input:focus, html.dark select:focus, html.dark textarea:focus {
+    box-shadow: 0 0 0 3.5px rgba(56, 189, 248, 0.22);
+}
+
+/* 自定义可爱滚动条 */
+::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: rgba(125, 211, 252, 0.65);
+    border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(56, 189, 248, 0.88);
+}
+html.dark ::-webkit-scrollbar-thumb {
+    background: rgba(56, 189, 248, 0.28);
+}
+
+/* 豚宝宝漂浮与跳跃互动动画 */
+@keyframes duduFloat {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(-6px) rotate(2deg); }
+}
+.animate-dudu-float {
+    animation: duduFloat 3.4s ease-in-out infinite;
+}
+
+@keyframes duduJump {
+    0% { transform: translateY(0) scale(1, 1); }
+    25% { transform: translateY(4px) scale(1.12, 0.88); }
+    55% { transform: translateY(-22px) rotate(-8deg) scale(0.95, 1.08); }
+    80% { transform: translateY(2px) scale(1.04, 0.96); }
+    100% { transform: translateY(0) scale(1, 1); }
+}
+.animate-dudu-jump {
+    animation: duduJump 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes bubbleRise {
+    0% { transform: translateY(100vh) scale(0.6); opacity: 0; }
+    20% { opacity: 0.5; }
+    80% { opacity: 0.35; }
+    100% { transform: translateY(-10vh) scale(1.15); opacity: 0; }
+}
+.bg-bubble {
+    position: fixed;
+    bottom: -40px;
+    border-radius: 9999px;
+    pointer-events: none;
+    z-index: 0;
+    animation: bubbleRise linear infinite;
+}
+
+@keyframes particlePop {
+    0% { transform: translate(0, 0) scale(0.5); opacity: 1; }
+    100% { transform: translate(var(--tx), var(--ty)) scale(1.25); opacity: 0; }
+}
+.splash-particle {
+    position: absolute;
+    pointer-events: none;
+    animation: particlePop 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    z-index: 40;
+}
+
+@keyframes waveSway {
+    0%, 100% { transform: translateX(0); }
+    50% { transform: translateX(-18px); }
+}
+.animate-wave {
+    animation: waveSway 7s ease-in-out infinite;
+}
+
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.candy-press:active {
+    transform: scale(0.98);
+}
+
+.shadow-candy-coral {
+    box-shadow: none;
+}
+
+/* 顶部可爱气泡通知 */
+@keyframes candyToastPop {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -10px) scale(0.92);
+    }
+    100% {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(1);
+    }
+}
+
+.candy-toast {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(224, 242, 254, 0.96) 100%);
+    color: #0369a1;
+    border: 1.5px solid #7dd3fc;
+    box-shadow: 0 12px 28px -6px rgba(14, 165, 233, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(14px);
+    animation: candyToastPop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.candy-toast-warn {
+    background: linear-gradient(135deg, rgba(255, 251, 235, 0.97) 0%, rgba(254, 243, 199, 0.97) 100%);
+    color: #b45309;
+    border-color: #fcd34d;
+    box-shadow: 0 12px 28px -6px rgba(245, 158, 11, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.candy-toast-error {
+    background: linear-gradient(135deg, rgba(255, 241, 242, 0.97) 0%, rgba(255, 228, 230, 0.97) 100%);
+    color: #be123c;
+    border-color: #fda4af;
+    box-shadow: 0 12px 28px -6px rgba(244, 63, 94, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+html.dark .candy-toast {
+    background: linear-gradient(135deg, rgba(15, 23, 42, 0.96) 0%, rgba(12, 74, 110, 0.92) 100%);
+    color: #bae6fd;
+    border-color: #0284c7;
+    box-shadow: 0 12px 28px -6px rgba(2, 6, 23, 0.55);
+}
+
+html.dark .candy-toast-warn {
+    background: linear-gradient(135deg, rgba(30, 27, 15, 0.96) 0%, rgba(120, 53, 15, 0.88) 100%);
+    color: #fde68a;
+    border-color: #d97706;
+}
+
+html.dark .candy-toast-error {
+    background: linear-gradient(135deg, rgba(40, 12, 20, 0.96) 0%, rgba(159, 18, 57, 0.88) 100%);
+    color: #fecdd3;
+    border-color: #e11d48;
+}
+
+.candy-toast-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    background: #38bdf8;
+    flex-shrink: 0;
+}
+
+.candy-toast-warn .candy-toast-dot {
+    background: #fbbf24;
+}
+
+.candy-toast-error .candy-toast-dot {
+    background: #fb7185;
+}
+
+/* 登录界面账号与密码输入框使用标准常规字体，不使用花哨圆体 */
+.auth-plain-font {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif !important;
+    font-feature-settings: normal;
+    letter-spacing: normal;
+}
+
+/* 可爱表单校验轻晃提示 */
+@keyframes candyShake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-5px); }
+    40% { transform: translateX(5px); }
+    60% { transform: translateX(-3px); }
+    80% { transform: translateX(3px); }
+}
+.candy-input-invalid {
+    border-color: #fb7185 !important;
+    box-shadow: 0 0 0 3.5px rgba(251, 113, 133, 0.22) !important;
+    animation: candyShake 0.36s ease-in-out;
+}
+
+
+/* 日期选择器弹窗右边界防溢出自动缩放 */
+.day-picker-wrap .today-day-popover {
+    transform-origin: top left;
+}
+@media (max-width: 640px) {
+    .day-picker-wrap .today-day-popover button {
+        min-height: 1.75rem;
+    }
+}
+
+
+/* 保存时未选分类的柔和可爱胶囊提示 */
+@keyframes cutePillBounce {
+    0%, 100% { transform: translateY(0) scale(1); }
+    40% { transform: translateY(-3px) scale(1.04); }
+    75% { transform: translateY(1px) scale(0.98); }
+}
+.cat-pill-missing-hint {
+    border-color: #fda4af !important;
+    box-shadow: 0 0 0 3px rgba(251, 113, 133, 0.16) !important;
+    animation: cutePillBounce 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* 主账单卡片允许日期弹窗完整展示，且无账单或少量账单时向下延伸 */
+#mainBillCard {
+    overflow: visible !important;
+}
+#txList.tx-list-container,
+#txList .tx-empty-state {
+    min-height: 360px;
+}
+@media (max-width: 640px) {
+    #txList.tx-list-container,
+    #txList .tx-empty-state {
+        min-height: 390px;
+    }
+}

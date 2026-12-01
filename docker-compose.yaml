@@ -1,0 +1,15 @@
+services:
+  dolphin-finance:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: dolphin-finance-app
+    restart: unless-stopped
+    env_file:
+      - ./config.env
+    volumes:
+      - ./config.env:/app/config.env
+      - ./data:/app/data
+      - ./logs:/app/logs
+    ports:
+      - "127.0.0.1:8080:8080"
