@@ -88,9 +88,6 @@ SMTP_USE_SSL=true
 确保已安装 Go 1.21+ 环境：
 
 ```bash
-# 国内环境建议配置代理
-go env -w GOPROXY=https://goproxy.cn,direct
-
 # 拉取依赖
 go mod tidy
 
@@ -100,9 +97,21 @@ go run .
 # 或编译为二进制文件运行
 go build -o dolphin-finance-server .
 ./dolphin-finance-server
+
+# Windows（PowerShell）交叉编译
+$v="v1.0.0"; $env:CGO_ENABLED="0"; New-Item -ItemType Directory -Force -Path dist | Out-Null; @(@("windows","amd64","dolphin-finance-$v-windows-amd64.exe"),@("linux","amd64","dolphin-finance-$v-linux-amd64"),@("linux","arm64","dolphin-finance-$v-linux-arm64"),@("darwin","arm64","dolphin-finance-$v-mac-arm64"),@("darwin","amd64","dolphin-finance-$v-mac-amd64")) | ForEach-Object { $env:GOOS=$_[0]; $env:GOARCH=$_[1]; go build -trimpath -ldflags="-s -w" -o "dist/$($_[2])" . }; Remove-Item Env:GOOS,Env:GOARCH,Env:CGO_ENABLED -ErrorAction SilentlyContinue
+
+# Windows（CMD) 交叉编译
+(if not exist dist mkdir dist) && set CGO_ENABLED=0 && set GOOS=windows && set GOARCH=amd64 && go build -trimpath -ldflags="-s -w" -o dist\dolphin-finance-v1.0.0-windows-amd64.exe . && set GOOS=linux && set GOARCH=amd64 && go build -trimpath -ldflags="-s -w" -o dist\dolphin-finance-v1.0.0-linux-amd64 . && set GOOS=linux && set GOARCH=arm64 && go build -trimpath -ldflags="-s -w" -o dist\dolphin-finance-v1.0.0-linux-arm64 . && set GOOS=darwin && set GOARCH=arm64 && go build -trimpath -ldflags="-s -w" -o dist\dolphin-finance-v1.0.0-mac-arm64 . && set GOOS=darwin && set GOARCH=amd64 && go build -trimpath -ldflags="-s -w" -o dist\dolphin-finance-v1.0.0-mac-amd64 .
+
+# Linux（Bash）交叉编译
+
+v="v1.0.0" && mkdir -p dist && CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o "dist/dolphin-finance-${v}-windows-amd64.exe" . && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o "dist/dolphin-finance-${v}-linux-amd64" . && CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o "dist/dolphin-finance-${v}-linux-arm64" . && CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o "dist/dolphin-finance-${v}-mac-arm64" . && CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o "dist/dolphin-finance-${v}-mac-amd64" .
+
+
 ```
 
-Windows 用户也可直接双击运行项目自带的 `build_exe.bat`（编译 Windows 可执行文件）或 `build_linux.bat`（交叉编译 Linux 二进制文件）。
+
 
 ### 2.4 命令行启动参数
 
@@ -172,9 +181,7 @@ dolphin-finance-go/
 ├── db/
 │   └── schema.sql          # SQLite 初始化建表脚本
 ├── Dockerfile              # 多阶段构建镜像文件
-├── docker-compose.yaml     # Docker 编排配置
-├── build_exe.bat           # Windows 编译脚本
-└── build_linux.bat         # Linux 交叉编译脚本
+└── docker-compose.yaml     # Docker 编排配置
 ```
 
 ---
