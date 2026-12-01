@@ -20,9 +20,21 @@
   * 支持 TOTP 双因素认证（2FA），关闭 2FA 需同时校验登录密码与 6 位动态码。
   * 支持自定义会话过期时间（默认 10 分钟），到期自动退出登录。
   * 密码/验证码连续错误 5 次自动封禁来源 IP 15 分钟，并支持 SMTP 邮件告警与操作通知。
-  * 审计日志双写（本地按日切分日志文件 + SQLite 镜像），Web 端支持脱敏查看，后台终端输出完整详情。
+  * 审计日志双写（本地按日切分日志文件 + SQLite 镜像），Web 端支持脱敏查看，后台终端输出完整详情
 
----
+![](https://github.com/12614143/dolphin-finance/blob/b4dae4c7dc98702bd285e545192cbdfebc9a358f/202612010815461.png?raw=true)
+
+
+
+![](https://github.com/12614143/dolphin-finance/blob/b4dae4c7dc98702bd285e545192cbdfebc9a358f/202612010815462.png?raw=true)
+
+![](https://github.com/12614143/dolphin-finance/blob/b4dae4c7dc98702bd285e545192cbdfebc9a358f/202612010815463.png?raw=true)
+
+![](https://github.com/12614143/dolphin-finance/blob/b4dae4c7dc98702bd285e545192cbdfebc9a358f/202612010815464.png?raw=true)
+
+![](https://github.com/12614143/dolphin-finance/blob/b4dae4c7dc98702bd285e545192cbdfebc9a358f/202612010815465.png?raw=true)
+
+![](https://github.com/12614143/dolphin-finance/blob/b4dae4c7dc98702bd285e545192cbdfebc9a358f/202612010815466.png?raw=true)
 
 ## 二、 环境配置与部署运维指南
 
@@ -58,10 +70,11 @@ SMTP_USE_SSL=true
 ```
 
 > **安全提示**：
+>
 > 1. 生产环境上线前**必须修改 `DB_AES_KEY`**，且后续不可随意更改，否则已加密的账单备注、客户信息与系统配置将无法解密。
 > 2. 建议在 Linux 服务器上执行 `chmod 600 config.env`，防止同机其他用户读取密钥与邮箱授权码。
 
-### 2.2 Docker Compose 部署（推荐）
+### 2.2 Docker Cmpose 部署（推荐）
 
 1. 准备好源码目录，编辑 `config.env` 填写自定义 `DB_AES_KEY` 与（可选）SMTP 配置。
 2. 在项目根目录执行：
